@@ -263,6 +263,21 @@ export class OnchainService {
   }
 
   /**
+   * Split USDC into YES + NO tokens using explicit token IDs
+   *
+   * Supports both standard CTF and NegRisk markets.
+   * For NegRisk: uses NegRisk Adapter (set isNegRisk=true).
+   */
+  async splitByTokenIds(
+    conditionId: string,
+    tokenIds: TokenIds,
+    amount: string,
+    isNegRisk = false,
+  ): Promise<SplitResult> {
+    return this.ctfClient.splitByTokenIds(conditionId, tokenIds, amount, isNegRisk);
+  }
+
+  /**
    * Merge YES + NO tokens back to USDC
    *
    * @param conditionId - Market condition ID
@@ -276,23 +291,27 @@ export class OnchainService {
   /**
    * Merge YES and NO tokens using explicit token IDs
    *
-   * Use this for Polymarket CLOB markets where token IDs
-   * don't match the calculated position IDs.
+   * Supports both standard CTF and NegRisk markets.
+   * For NegRisk: uses NegRisk Adapter (set isNegRisk=true).
    */
   async mergeByTokenIds(
     conditionId: string,
     tokenIds: TokenIds,
-    amount: string
+    amount: string,
+    isNegRisk = false,
   ): Promise<MergeResult> {
-    return this.ctfClient.mergeByTokenIds(conditionId, tokenIds, amount);
+    return this.ctfClient.mergeByTokenIds(conditionId, tokenIds, amount, isNegRisk);
   }
 
   /**
    * Redeem winning tokens after market resolution (Standard CTF)
    *
    * WARNING: Use redeemByTokenIds for Polymarket CLOB markets.
+   *
+   * @param conditionId - Market condition ID
+   * @param outcome - Optional: Specific outcome to redeem (e.g., "YES", "UP", "TEAM A")
    */
-  async redeem(conditionId: string, outcome?: 'YES' | 'NO'): Promise<RedeemResult> {
+  async redeem(conditionId: string, outcome?: string): Promise<RedeemResult> {
     return this.ctfClient.redeem(conditionId, outcome);
   }
 
@@ -300,13 +319,19 @@ export class OnchainService {
    * Redeem winning tokens using Polymarket token IDs (Polymarket CLOB)
    *
    * This is the correct method for Polymarket CLOB markets.
+   * Supports dynamic outcome names (YES/NO, UP/DOWN, TEAM A/B, etc.)
+   *
+   * @param conditionId - Market condition ID
+   * @param tokenIds - Token IDs for primary and secondary outcomes
+   * @param outcome - Optional: Specific outcome to redeem (e.g., "YES", "UP", "TEAM A")
    */
   async redeemByTokenIds(
     conditionId: string,
     tokenIds: TokenIds,
-    outcome?: 'YES' | 'NO'
+    outcome?: string,
+    isNegRisk = false,
   ): Promise<RedeemResult> {
-    return this.ctfClient.redeemByTokenIds(conditionId, tokenIds, outcome);
+    return this.ctfClient.redeemByTokenIds(conditionId, tokenIds, outcome, isNegRisk);
   }
 
   // ===== Balances =====

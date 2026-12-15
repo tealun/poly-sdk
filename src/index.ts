@@ -14,6 +14,20 @@ export { Cache, CACHE_TTL } from './core/cache.js';
 export { PolymarketError, ErrorCode, withRetry } from './core/errors.js';
 export * from './core/types.js';
 
+// Order status utilities
+export {
+  mapApiStatusToInternal,
+  mapInternalStatusToApi,
+  isActiveStatus,
+  isTerminalStatus,
+  isOrderOpen,
+  isOrderFilled,
+  canOrderBeCancelled,
+  calculateOrderProgress,
+  isValidStatusTransition,
+  getStatusDescription,
+} from './core/order-status.js';
+
 // Cache integration (new)
 export type { UnifiedCache } from './core/unified-cache.js';
 export { createUnifiedCache } from './core/unified-cache.js';
@@ -25,7 +39,7 @@ export type {
   Activity,
   Trade,
   LeaderboardEntry,
-  LeaderboardPage,
+  LeaderboardResult,
   // Leaderboard parameters (supports time period filtering)
   LeaderboardParams,
   LeaderboardTimePeriod,
@@ -87,6 +101,7 @@ export type {
   TimePeriod,
   LeaderboardSortBy,
   PeriodLeaderboardEntry,
+  PeriodLeaderboardResult,
   WalletPeriodStats,
   // PnL calculation types
   ParsedTrade,
@@ -95,19 +110,30 @@ export type {
 } from './services/wallet-service.js';
 
 export { MarketService, getIntervalMs as getIntervalMsService } from './services/market-service.js';
+export type { ResolvedMarketTokens } from './services/market-service.js';
 
-// Real-time (V2 - using official @polymarket/real-time-data-client)
+// Real-time (V2 - using custom RealTimeDataClient)
 export { RealtimeServiceV2 } from './services/realtime-service-v2.js';
+
+// RealTimeDataClient (low-level WebSocket client, use RealtimeServiceV2 for most cases)
+export {
+  RealTimeDataClient,
+  ConnectionStatus,
+  type ClobApiKeyCreds,
+  type Message as RealTimeMessage,
+  type RealTimeDataClientConfig,
+  type SubscriptionMessage,
+} from './realtime/index.js';
 export type {
   RealtimeServiceConfig,
   OrderbookSnapshot,
   LastTradeInfo,
   PriceChange,
   TickSizeChange,
+  BestBidAsk,
   MarketEvent,
   UserOrder,
   UserTrade,
-  ActivityTrade,
   CryptoPrice,
   EquityPrice,
   Comment,
@@ -118,12 +144,124 @@ export type {
   MarketSubscription,
   MarketDataHandlers,
   UserDataHandlers,
-  ActivityHandlers,
   CryptoPriceHandlers,
   EquityPriceHandlers,
 } from './services/realtime-service-v2.js';
 
 // RealtimeService (legacy) has been removed - use RealtimeServiceV2 instead
+
+// ============================================================================
+// Catalyst (Internal Alpha) - query/realtime clients
+// ============================================================================
+
+export {
+  CatalystQueryService,
+  CatalystRealtimeService,
+} from './catalyst/index.js';
+
+export type {
+  CatalystQueryServiceConfig,
+  CatalystRealtimeServiceConfig,
+  CatalystWsTopic,
+  CatalystWsClientMessage,
+  CatalystWsServerMessage,
+  CatalystKlineUpdatePayload,
+  CatalystDepthUpdatePayload,
+  CatalystSpreadSnapshot,
+  CatalystKLineInterval,
+  CatalystKLineCandle,
+  // Query service response types
+  CatalystHealthResponse,
+  CatalystKlinesResponse,
+  CatalystTradesResponse,
+  CatalystTradeRecord,
+  CatalystOrderbookSnapshotsResponse,
+  CatalystOrderbookSnapshot,
+  CatalystDepthLineResponse,
+} from './catalyst/index.js';
+
+// ============================================================================
+// InsiderScan (Internal Alpha) - insider detection service
+// ============================================================================
+
+export { InsiderScanService } from './insider-scan/index.js';
+
+export type {
+  InsiderScanServiceConfig,
+  InsiderScanHealthResponse,
+  InsiderCandidateSummary,
+  InsiderCandidateDetails,
+  GetCandidatesResponse,
+  ScanMarketResponse,
+  ScanHistoryItem,
+  GetScanHistoryResponse,
+  InsiderStatsResponse,
+  GetCandidatesParams,
+  GetScanHistoryParams,
+} from './insider-scan/index.js';
+
+// WalletReportService (Client for WalletReportWorker)
+// ============================================================================
+
+export { WalletReportService } from './wallet-report/index.js';
+
+export type {
+  WalletReportServiceConfig,
+  WalletReportHealthResponse,
+  WalletReportStatsResponse,
+  GetWalletReportResponse,
+  ReportGeneratingResponse,
+  GetLeaderboardResponse,
+  ListReportsResponse,
+  ListReportsParams,
+  WalletReportData,
+  LeaderboardReportData,
+  LeaderboardEntry as WalletReportLeaderboardEntry,
+  DailyPerformance,
+  ReportType,
+  ReportStatus,
+  ReportSummary,
+} from './wallet-report/index.js';
+
+// SignalService (Client for SignalWorker)
+// ============================================================================
+
+export { SignalService } from './signal/index.js';
+
+export type {
+  SignalServiceConfig,
+  // Core types
+  SignalType,
+  SignalSeverity,
+  SignalStatus,
+  // Signal details
+  InsiderCharacteristicsSimple,
+  InsiderNewDetails,
+  InsiderLargeTradeDetails,
+  InsiderClusterDetails,
+  MarketSignalDetails,
+  WhaleTradeDetails,
+  SignalDetails,
+  // Signal types
+  SignalSummary,
+  Signal,
+  // Query params
+  GetSignalsParams,
+  // API responses
+  SignalHealthResponse,
+  SignalStatsResponse,
+  GetSignalsResponse,
+  UnreadCountResponse,
+  SuccessResponse as SignalSuccessResponse,
+  SignalCreatedResponse,
+  ProcessScanResponse,
+  // Creation params
+  CreateInsiderNewParams,
+  CreateInsiderLargeTradeParams,
+  CreateInsiderClusterParams,
+  CreateWhaleTradeParams,
+  ProcessInsiderScanParams,
+} from './signal/index.js';
 
 // ArbitrageService (Real-time arbitrage detection, execution, rebalancing, and settlement)
 export { ArbitrageService } from './services/arbitrage-service.js';
@@ -149,7 +287,11 @@ export type {
 } from './services/arbitrage-service.js';
 
 // SmartMoneyService - Smart Money detection and Copy Trading
-export { SmartMoneyService } from './services/smart-money-service.js';
+export {
+  SmartMoneyService,
+  categorizeMarket,
+  CATEGORY_KEYWORDS,
+} from './services/smart-money-service.js';
 export type {
   SmartMoneyWallet,
   SmartMoneyTrade,
@@ -160,9 +302,35 @@ export type {
   // Leaderboard & Report types
   LeaderboardOptions,
   SmartMoneyLeaderboardEntry,
+  SmartMoneyLeaderboardResult,
   PeriodRanking,
   WalletReport,
   WalletComparison,
+  // Report types (02-smart-money)
+  MarketCategory,
+  DailySummary,
+  CategoryStats,
+  TradeRecord,
+  PositionSummary,
+  ClosedMarketSummary,
+  DailyWalletReport,
+  DataRange,
+  PerformanceMetrics,
+  MarketStats,
+  TradingPatterns,
+  CurrentPositionsSummary,
+  WalletLifecycleReport,
+  PieSlice,
+  PieChartData,
+  BarItem,
+  BarChartData,
+  MonthlyPnLItem,
+  MonthlyPnLData,
+  ChartMetadata,
+  WalletChartData,
+  ReportProgressCallback,
+  LifecycleReportOptions,
+  TextReport,
 } from './services/smart-money-service.js';
 
 // DipArbService - Dip Arbitrage for 15m/5m UP/DOWN markets
@@ -202,6 +370,7 @@ export type {
 // TradingService - Unified trading and market data
 export {
   TradingService,
+  createBuilderApiKey,
   POLYGON_MAINNET,
   POLYGON_AMOY,
   // Polymarket order minimum requirements
@@ -210,6 +379,7 @@ export {
 } from './services/trading-service.js';
 export type {
   TradingServiceConfig,
+  BuilderKeyResult,
   // Order types - Side and OrderType are re-exported from core/types.ts via trading-service.ts
   // They are also exported via `export * from './core/types.js'` above
   ApiCredentials,
@@ -222,14 +392,58 @@ export type {
   // Rewards
   UserEarning,
   MarketReward,
+  // Enhanced rewards types (Q-Score optimization)
+  MarketRewardConfig,
+  QScoreParams,
+  QScoreEstimate,
+  RewardsSummary,
+  TopRewardMarket,
 } from './services/trading-service.js';
 
+// RelayerService - Gasless on-chain operations via Polymarket Builder Relayer
+export { RelayerService, RelayerState } from './services/relayer-service.js';
+export type {
+  RelayerServiceConfig,
+  RelayerResult,
+  SafeDeployResult,
+} from './services/relayer-service.js';
+
+// CTFManager - CTF operations + event monitoring (Recommended)
+export { CTFManager } from './services/ctf-manager.js';
+export type {
+  CTFManagerConfig,
+  CTFEvent,
+  SplitEvent,
+  MergeEvent,
+  RedeemEvent,
+  CTFOperationType as CTFManagerOperationType,
+} from './services/ctf-manager.js';
+
+// OrderManager - Unified order creation + lifecycle monitoring
+export { OrderManager, OrderHandleImpl } from './services/order-manager.js';
+export type {
+  OrderManagerConfig,
+  OrderMetadata,
+  // Event types
+  OrderStatusChangeEvent,
+  FillEvent,
+  TransactionEvent,
+  SettlementEvent,
+  CancelEvent,
+  ExpireEvent,
+  RejectEvent,
+  // OrderHandle types
+  OrderHandleStatus,
+  OrderFinalResult,
+  OrderHandle,
+} from './services/order-manager.js';
+
 // Market types from MarketService
-// Note: Side and Orderbook are now in core/types.ts (exported via `export * from './core/types.js'` above)
+// Note: Side, Orderbook, PricePoint, PriceLineSpreadPoint, DualPriceLineData are
+// now in core/types.ts (exported via `export * from './core/types.js'` above)
 export type {
   Market,
   MarketToken,
-  PricePoint,
   PriceHistoryParams,
   PriceHistoryIntervalString,
 } from './services/market-service.js';
@@ -247,6 +461,7 @@ export {
   NATIVE_USDC_CONTRACT,    // Native USDC (0x3c49...) - NOT for CTF
   NEG_RISK_CTF_EXCHANGE,
   NEG_RISK_ADAPTER,
+  CTF_EXCHANGE,
   USDC_DECIMALS,
   calculateConditionId,
   parseUsdc,
@@ -280,6 +495,11 @@ export type {
   BridgeSupportedAsset,
   DepositAddress,
   CreateDepositResponse,
+  // New deposit status types (from Bridge API /status endpoint)
+  DepositStatusType,
+  DepositTransaction,
+  DepositStatusResponse,
+  // Legacy (deprecated)
   DepositStatus,
   BridgeConfig,
   DepositResult,
@@ -340,6 +560,38 @@ export {
   ROUNDING_CONFIG,
 } from './utils/price-utils.js';
 export type { TickSize } from './utils/price-utils.js';
+
+// Calldata decoder (for mempool pending TX decoding — copy-trading)
+export {
+  decodeMatchOrdersCalldata,
+  isSettlementTx,
+  extractTraderAddresses,
+  CTF_ROUTER,
+  NEG_RISK_ROUTER,
+  MATCH_ORDERS_SELECTOR,
+  ROUTER_ADDRESSES,
+  OrderSide,
+} from './utils/calldata-decoder.js';
+export type {
+  DecodedOrder,
+  DecodedMatchOrders,
+} from './utils/calldata-decoder.js';
+
+// Wallet Management (Hot Wallet for automated trading)
+export {
+  HotWalletService,
+  // PrivyWallet, // Disabled: requires @privy-io/server-auth
+} from './wallets/index.js';
+export type {
+  HotWalletServiceConfig,
+  IWalletStore,
+  WalletInfo,
+  EncryptedData,
+  // PrivyWalletConfig, // Disabled: requires @privy-io/server-auth
+  // TransactionRequest as WalletTransactionRequest,
+  // TransactionResult as WalletTransactionResult,
+  // SignatureResult,
+} from './wallets/index.js';
 
 // NOTE: MCP tools have been moved to @catalyst-team/poly-mcp package
 // See packages/poly-mcp/
@@ -402,6 +654,8 @@ export class PolymarketSDK {
       privateKey,
       chainId: config.chainId,
       credentials: config.creds,
+      builderCreds: config.builderCreds,
+      safeAddress: config.safeAddress,
     });
 
     this.subgraph = new SubgraphClient(this.rateLimiter, this.cache);
@@ -414,7 +668,9 @@ export class PolymarketSDK {
     this.smartMoney = new SmartMoneyService(
       this.wallets,
       this.realtime,
-      this.tradingService
+      this.tradingService,
+      this.dataApi,  // DataApiClient (required)
+      { mempoolWssUrl: config.mempoolWssUrl },
     );
 
     // Initialize DipArbService
